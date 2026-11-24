@@ -137,6 +137,7 @@ function init_gen_tools()
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/01.adb_tools/03.adbDebug.sh   adbDebug.sh
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/01.adb_tools/02.adb_dev_op.sh _adb_dev_op.sh
 
+    create_link_to_bin ${gen_tools_dir}/01.dev_tools/02.valgrind.sh        m_valgrind.sh
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/03.sysParaMon.py      _sysParaMon.py
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/04.usbinfo.sh         m_usbinfo.sh
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/06.stress_test.py     m_stree_test.py
