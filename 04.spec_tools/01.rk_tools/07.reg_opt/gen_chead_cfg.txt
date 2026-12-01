@@ -25,26 +25,54 @@
 # Vdpu384aRegLlp         0       28
 
 
-# ====== vdpu384b ======
-Vdpu384bRegVersion     0       0
-Vdpu384bCtrlReg        8       30
-Vdpu384bRegCommonAddr  128     161
-# av1
-Vdpu384bRegAv1dParas   64      106
-Vdpu384bRegAv1dAddr    168     232
-# avs2
-Vdpu384bRegAvs2dParas  64      106
-Vdpu384bRegAvs2dAddr   168     232
-# h264
-Vdpu384bRegH264dParam  64      106
-Vdpu384bRegH264dAddr   168     232
-# h265
-Vdpu384bRegH265dParas  64      106
-Vdpu384bRegH265dAddr   168     232
-# vp9
-Vdpu384bRegVp9dParas   64      106
-Vdpu384bRegVp9dAddr    168     232
+# # ====== vdpu384b ======
+# Vdpu384bRegVersion     0       0
+# Vdpu384bCtrlReg        8       30
+# Vdpu384bRegCommonAddr  128     161
+# # av1
+# Vdpu384bRegAv1dParas   64      106
+# Vdpu384bRegAv1dAddr    168     232
+# # avs2
+# Vdpu384bRegAvs2dParas  64      106
+# Vdpu384bRegAvs2dAddr   168     232
+# # h264
+# Vdpu384bRegH264dParam  64      106
+# Vdpu384bRegH264dAddr   168     232
+# # h265
+# Vdpu384bRegH265dParas  64      106
+# Vdpu384bRegH265dAddr   168     232
+# # vp9
+# Vdpu384bRegVp9dParas   64      106
+# Vdpu384bRegVp9dAddr    168     232
+#
+# Vdpu384bRegStatistic   256     312
+#
+# Vdpu384bRegLlp         0       29
 
-Vdpu384bRegStatistic   256     312
 
-Vdpu384bRegLlp         0       29
+# # ====== vdpu383 ======
+# Vdpu383RegVersion      0       0
+# Vdpu383CtrlReg         8       30
+# Vdpu383RegCommParas    64      106
+# Vdpu383RegCommonAddr   128     232
+# Vdpu383RegStatistic    256     295
+#
+# Vdpu383RegLlp          0       28
+
+# # ====== vdpu384a ======
+# Vdpu384aRegVersion      0       0
+# Vdpu384aCtrlReg         8       30
+# Vdpu384aRegCommParas    64      106
+# Vdpu384aRegCommonAddr   128     232
+# Vdpu384aRegStatistic    256     295
+#
+# Vdpu383RegLlp          0       28
+
+# # ====== vdpu384b ======
+# Vdpu384bRegVersion     0       0
+# Vdpu384bCtrlReg        8       30
+# Vdpu384bRegCommParas   64      106
+# Vdpu384bRegCommonAddr  128     232
+# Vdpu384bRegStatistic   256     312
+#
+# Vdpu384bRegLlp         0       29
