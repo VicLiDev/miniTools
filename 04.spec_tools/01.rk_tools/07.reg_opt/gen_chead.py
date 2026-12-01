@@ -1,5 +1,14 @@
 #!/usr/bin/env python
 
+import os
+import re
+
+def _guard_macro(fileName):
+    """根据文件名生成 #ifndef / #define 使用的宏名，忽略目录部分，
+    并把非标识符字符统一替换为下划线"""
+    base = os.path.basename(fileName)
+    return re.sub(r'[^0-9A-Za-z]', '_', base).upper()
+
 def _fmt_reg_idx(offset, pad_width=0):
     """格式化寄存器编号，pad_width=0 表示不补零"""
     if pad_width > 0:
@@ -57,13 +66,14 @@ def add_file_head(fileName):
     file.write(' * See the License for the specific language governing permissions and\n')
     file.write(' * limitations under the License.\n')
     file.write(' */\n\n')
-    file.write("#ifndef __%s__\n" % (fileName.upper().replace('.', '_')))
-    file.write("#define __%s__\n\n" % (fileName.upper().replace('.', '_')))
+    guard = _guard_macro(fileName)
+    file.write("#ifndef __%s__\n" % guard)
+    file.write("#define __%s__\n\n" % guard)
     file.close()
 
 def add_file_tail(fileName):
     file = open(fileName,'a')
-    file.write("#endif /* __%s__ */" % (fileName.upper().replace('.', '_')))
+    file.write("#endif /* __%s__ */" % _guard_macro(fileName))
     file.close()
 
 def gen_CHead_seg(fileName, regSet, segName, begIdx, endIdx, pad_w = 0):
