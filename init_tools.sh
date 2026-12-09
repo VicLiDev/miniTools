@@ -145,6 +145,7 @@ function init_gen_tools()
     # net tools
     create_link_to_bin ${gen_tools_dir}/02.net_tools/01.net_test.sh     m_net_test.sh
     create_link_to_bin ${gen_tools_dir}/02.net_tools/02.proxy_mihomo.sh m_proxy_mihomo
+    create_link_to_bin ${gen_tools_dir}/02.net_tools/03.pub_ip.sh       m_pub_ip.sh
 
     # data proc tools
     init_data_proc_tools
