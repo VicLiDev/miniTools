@@ -11,6 +11,7 @@
 cmd_sel_plt=""
 cmd_install="true"
 cmd_ins_dev=""
+cmd_dev_dir="/data"
 cmd_use_def="false"
 
 sel_tag_mpp="rk_mpp_b: "
@@ -375,6 +376,14 @@ function insmod_ko_list()
     done
 }
 
+function prepare_dev_dir()
+{
+    [ "${cmd_dev_dir}" = "/" ] && return
+
+    echo "======> mkdir ${cmd_dev_dir} on dev <======"
+    ${adbCmd} shell "mkdir -p ${cmd_dev_dir}"
+}
+
 function push_ko_to_device()
 {
     build_sys="${1}"
@@ -400,17 +409,19 @@ function push_ko_to_device()
         return
     fi
 
+    prepare_dev_dir
+
     # push: 核心模块和测试模块都推上去
     echo "======> push ko to dev <======"
-    push_ko_list "${adbCmd}" "${test_lst_name}" /data
-    push_ko_list "${adbCmd}" "${core_lst_name}" /data
+    push_ko_list "${adbCmd}" "${test_lst_name}" "${cmd_dev_dir}"
+    push_ko_list "${adbCmd}" "${core_lst_name}" "${cmd_dev_dir}"
 
     # rmmod: 先卸测试模块, 再卸核心模块
     rmmod_ko_list "${test_lst_name}"
     rmmod_ko_list "${core_lst_name}"
 
     # insmod: 只加载核心模块, 测试模块需要时手动加载
-    insmod_ko_list "${core_lst_name}" /data
+    insmod_ko_list "${core_lst_name}" "${cmd_dev_dir}"
 }
 
 # 查询内核构建环境: 交互选择内核目录, 再从 rkBuildKer.sh 的 --env 输出里
@@ -587,6 +598,9 @@ Usage: rkBuildMpp.sh [options]
                        (true|false, default: true)
   -d|--dev <index>     Device index used by the push/insmod steps
                        (default: the one chosen by adbs)
+  -D|--dev-dir <dir>   Device directory used to push and insmod the ko,
+                       created on the device when missing
+                       (absolute path, default: /data)
   -y|--yes             Accept the cached/default choice of interactive
                        prompts instead of asking
   -h|--help            Show this help
@@ -606,6 +620,7 @@ function parse_args()
             -p|--plt)       cmd_sel_plt="${2}"; shift ;;
             -i|--install)   cmd_install="${2}"; shift ;;
             -d|--dev)       cmd_ins_dev="${2}"; shift ;;
+            -D|--dev-dir)   cmd_dev_dir="${2}"; shift ;;
             -y|--yes)       cmd_use_def="true" ;;
             -h|--help)      usage; exit 0 ;;
             *)
@@ -632,11 +647,19 @@ function parse_args()
         exit 1
     fi
 
+    # 设备工作目录: 必须是绝对路径, 去掉末尾多余的 '/'
+    [ "${cmd_dev_dir}" != "/" ] && cmd_dev_dir="${cmd_dev_dir%/}"
+    if [ -z "${cmd_dev_dir}" ] || [[ "${cmd_dev_dir}" != /* ]]; then
+        echo "Invalid device dir: ${cmd_dev_dir} (absolute path expected)"
+        exit 1
+    fi
+
     # print result
     echo "======> cmd paras <======"
     echo "cmd_sel_plt : ${cmd_sel_plt}"
     echo "cmd_install : ${cmd_install}"
     echo "cmd_ins_dev : ${cmd_ins_dev}"
+    echo "cmd_dev_dir : ${cmd_dev_dir}"
     echo "cmd_no_ask  : ${cmd_use_def}"
     echo
 }
