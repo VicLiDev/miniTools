@@ -370,25 +370,25 @@ compile_x264()
           --extra-cflags="-O3" \
           --extra-ldflags=""
     elif [ "${m_sel_arch}" == "linux_32" ]; then
-        # linux 系统设置 --prefix 的话，安装地址会异常，因此这里不设置 --prefix
-        # 而是直接由 make install 的 DESTDIR 处理
+        # linux 构建同样通过 --prefix 指定安装目录
         ./configure \
             --host=arm-linux-gnueabihf \
             --sysroot=${SYSROOT} \
             --enable-static \
             --enable-pic \
             --cross-prefix=${CROSS_PREFIX} \
+            --prefix=${FFMPEG_PREFIX} \
             --extra-cflags="-march=armv7-a -mfloat-abi=hard -mfpu=neon" \
             --extra-ldflags="-Wl,--fix-cortex-a8"
     elif [ "${m_sel_arch}" == "linux_64" ]; then
-        # linux 系统设置 --prefix 的话，安装地址会异常，因此这里不设置 --prefix
-        # 而是直接由 make install 的 DESTDIR 处理
+        # linux 构建同样通过 --prefix 指定安装目录
         ./configure \
             --host=aarch64-none-linux-gnu \
             --sysroot=${SYSROOT} \
             --enable-static \
             --enable-pic \
             --cross-prefix=${CROSS_PREFIX} \
+            --prefix=${FFMPEG_PREFIX} \
             --extra-cflags="-O3" \
             --extra-ldflags=""
     elif [ "${m_sel_arch}" == "linux_x86" ]; then
@@ -411,7 +411,9 @@ compile_x264()
     fi
 
     # 构建安装
-    PATH=${FFMPEG_PATH} make -j$(nproc) && make install DESTDIR=${FFMPEG_PREFIX}
+    # --prefix 已指定 FFMPEG_PREFIX，make install 不能再加 DESTDIR，
+    # 否则会多拼一层 FFMPEG_PREFIX 路径
+    PATH=${FFMPEG_PATH} make -j$(nproc) && make install
 }
 
 compile_x265()
