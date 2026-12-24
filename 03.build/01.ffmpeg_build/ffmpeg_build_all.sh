@@ -340,12 +340,13 @@ compile_x264()
 
     if [ "${m_sel_arch}" == "android_32" ]; then
         # 配置ARM32构建
+        # --disable-asm: 如果仍有问题可以暂时禁用
         ./configure \
           --host=arm-linux-androideabi \
           --sysroot=${TOOLCHAIN_ROOT}/sysroot \
           --enable-static \
           --enable-pic \
-          --disable-asm \  # 如果仍有问题可以暂时禁用
+          --disable-asm \
           --disable-cli \
           --cross-prefix=armv7a-linux-androideabi- \
           --prefix=${FFMPEG_PREFIX} \
@@ -354,17 +355,19 @@ compile_x264()
           --extra-ldflags="-march=armv7-a -Wl,--fix-cortex-a8"
     elif [ "${m_sel_arch}" == "android_64" ]; then
         # 配置ARM64构建
+        # --disable-asm: 如需启用汇编优化可移除此参数
+        # --extra-cflags="-O3": ARM64不需要指定-march等参数
         ./configure \
           --host=aarch64-linux-android \
           --sysroot=${TOOLCHAIN_ROOT}/sysroot \
           --enable-static \
           --enable-pic \
-          --disable-asm \  # 如需启用汇编优化可移除此参数
+          --disable-asm \
           --disable-cli \
           --cross-prefix=aarch64-linux-android- \
           --prefix=${FFMPEG_PREFIX} \
           --bindir=${FFMPEG_PREFIX}/bin \
-          --extra-cflags="-O3" \  # ARM64不需要指定-march等参数
+          --extra-cflags="-O3" \
           --extra-ldflags=""
     elif [ "${m_sel_arch}" == "linux_32" ]; then
         # linux 系统设置 --prefix 的话，安装地址会异常，因此这里不设置 --prefix
@@ -390,13 +393,14 @@ compile_x264()
             --extra-ldflags=""
     elif [ "${m_sel_arch}" == "linux_x86" ]; then
         # 编译配置
+        # --disable-asm: 如需启用汇编优化可移除此行
         export CFLAGS="-O3 -march=x86-64 -mtune=generic"
         export LDFLAGS=""
 
         ./configure \
             --enable-static \
             --enable-pic \
-            --disable-asm \  # 如需启用汇编优化可移除此行
+            --disable-asm \
             --prefix=${FFMPEG_PREFIX} \
             --bindir=${FFMPEG_BIN} \
             --extra-cflags="${CFLAGS}" \
@@ -1193,11 +1197,8 @@ compile_distributor()
 compile_ffmpeg()
 {
     #-- ffmpeg
-    prj_dir="${FFMPEG_ROOT}/ffmpeg"
-    if [ ! -d "${prj_dir}" ]; then
-        cd ${FFMPEG_ROOT}
-        git clone https://git.ffmpeg.org/ffmpeg.git
-    fi
+    # 脚本在 ffmpeg 源码根目录执行，直接使用 FFMPEG_ROOT
+    prj_dir="${FFMPEG_ROOT}"
 
     wk_dir="${prj_dir}/build_ffmpeg_${m_sel_arch}"
     [ -e ${wk_dir} ] && rm -rf ${wk_dir}
@@ -1364,7 +1365,11 @@ compile_ffmpeg()
         )
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
-        PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" ../configure "${ffmpeg_config[@]}"
+        if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
+            ../configure "${ffmpeg_config[@]}"; then
+            echo "error: ffmpeg configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "android_64" ]; then
         ffmpeg_config=(
             --prefix=${FFMPEG_PREFIX}
@@ -1398,7 +1403,11 @@ compile_ffmpeg()
         )
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
-        PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" ../configure "${ffmpeg_config[@]}"
+        if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
+            ../configure "${ffmpeg_config[@]}"; then
+            echo "error: ffmpeg configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_32" ]; then
         ffmpeg_config=(
             --prefix=${FFMPEG_PREFIX}
@@ -1433,7 +1442,11 @@ compile_ffmpeg()
         )
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
-        PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" ../configure "${ffmpeg_config[@]}"
+        if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
+            ../configure "${ffmpeg_config[@]}"; then
+            echo "error: ffmpeg configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_64" ]; then
         ffmpeg_config=(
             --prefix=${FFMPEG_PREFIX}
@@ -1468,7 +1481,11 @@ compile_ffmpeg()
         )
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
-        PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" ../configure "${ffmpeg_config[@]}"
+        if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
+            ../configure "${ffmpeg_config[@]}"; then
+            echo "error: ffmpeg configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_x86" ]; then
         ffmpeg_config=(
             --prefix=${FFMPEG_PREFIX}
@@ -1510,13 +1527,25 @@ compile_ffmpeg()
             --enable-decoder=mjpeg # 启用 MJPEG 解码器
         )
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
-        PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" ../configure "${ffmpeg_config[@]}"
+        if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
+            ../configure "${ffmpeg_config[@]}"; then
+            echo "error: ffmpeg configure failed"
+            return 1
+        fi
     else
         echo "err: platform select error"
         return
     fi
 
-    PATH="${FFMPEG_PATH}" make -j$(nproc) && make install
+    if ! PATH="${FFMPEG_PATH}" make -j$(nproc); then
+        echo "error: ffmpeg make failed"
+        return 1
+    fi
+
+    if ! make install; then
+        echo "error: ffmpeg make install failed"
+        return 1
+    fi
 
     echo "push libc++_shared.so to device maybe necessary by x265"
     if [ "${m_sel_arch}" == "android_32" ]; then
