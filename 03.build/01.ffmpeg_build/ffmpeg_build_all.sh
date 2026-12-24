@@ -79,7 +79,7 @@ setup_env()
 {
     # set env
     FFMPEG_EX_LIBS_DIR="${FFMPEG_ROOT}/ex_libs"
-    FFMPEG_PREFIX="${FFMPEG_ROOT}/build_${m_sel_arch}"
+    FFMPEG_PREFIX="${FFMPEG_ROOT}/out_ins_${m_sel_arch}"
     FFMPEG_BIN="${FFMPEG_PREFIX}/bin"
     # PKG_CONFIG_PATH 可以包含多个路径，pkg-config 会按顺序查找。
     # PKG_CONFIG_LIBDIR 一般只需指定交叉编译的全局目录（优先级最高），只能指定
@@ -1197,10 +1197,11 @@ compile_distributor()
 compile_ffmpeg()
 {
     #-- ffmpeg
-    # 脚本在 ffmpeg 源码根目录执行，直接使用 FFMPEG_ROOT
+    # 脚本在 ffmpeg 源码根目录执行，直接使用 FFMPEG_ROOT 作为源码目录；
+    # ffmpeg 编译目录使用 FFMPEG_ROOT 下的 build_${m_sel_arch}，
+    # 安装结果统一输出到 out_ins_${m_sel_arch}
     prj_dir="${FFMPEG_ROOT}"
-
-    wk_dir="${prj_dir}/build_ffmpeg_${m_sel_arch}"
+    wk_dir="${FFMPEG_ROOT}/build_${m_sel_arch}"
     [ -e ${wk_dir} ] && rm -rf ${wk_dir}
     create_dir ${wk_dir} && cd ${wk_dir}
 
@@ -1317,7 +1318,7 @@ compile_ffmpeg()
     #                  libunistring-dev libp11-kit-dev libgmp-dev
 
     # 遇到问题：x264 not found using pkg-config
-    # 查看：./ffmpeg/build_ffmpeg_linux_x86/ffbuild/config.log
+    # 查看：./build_linux_x86/ffbuild/config.log
     # 有异常信息：
     # /tmp/ffconf.O1MBi3ud/test.c:2:10: fatal error: x264.h: No such file or directory
     #     2 | #include <x264.h>
@@ -1366,7 +1367,7 @@ compile_ffmpeg()
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
         if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
-            ../configure "${ffmpeg_config[@]}"; then
+            "${prj_dir}/configure" "${ffmpeg_config[@]}"; then
             echo "error: ffmpeg configure failed"
             return 1
         fi
@@ -1404,7 +1405,7 @@ compile_ffmpeg()
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
         if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
-            ../configure "${ffmpeg_config[@]}"; then
+            "${prj_dir}/configure" "${ffmpeg_config[@]}"; then
             echo "error: ffmpeg configure failed"
             return 1
         fi
@@ -1443,7 +1444,7 @@ compile_ffmpeg()
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
         if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
-            ../configure "${ffmpeg_config[@]}"; then
+            "${prj_dir}/configure" "${ffmpeg_config[@]}"; then
             echo "error: ffmpeg configure failed"
             return 1
         fi
@@ -1482,7 +1483,7 @@ compile_ffmpeg()
 
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
         if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
-            ../configure "${ffmpeg_config[@]}"; then
+            "${prj_dir}/configure" "${ffmpeg_config[@]}"; then
             echo "error: ffmpeg configure failed"
             return 1
         fi
@@ -1528,7 +1529,7 @@ compile_ffmpeg()
         )
         # 为了避免参数被错误解析，${ffmpeg_config[@]} 需要加引号
         if ! PATH="${FFMPEG_PATH}" PKG_CONFIG_PATH="${FFMPEG_PKG_CFG_PATH}" \
-            ../configure "${ffmpeg_config[@]}"; then
+            "${prj_dir}/configure" "${ffmpeg_config[@]}"; then
             echo "error: ffmpeg configure failed"
             return 1
         fi
