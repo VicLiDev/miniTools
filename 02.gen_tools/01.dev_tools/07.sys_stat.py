@@ -21,6 +21,7 @@
 # 说明:
 #   - 除首次采集外，统计值来自两次采样的差值，默认采样间隔 1 秒
 #   - 进程 %CPU 与 top 一致：单核跑满为 100%，多核可超过 100%
+#   - TOT% 为占总 CPU 资源的百分比，全部核心合计为 100%
 #   - 按用户汇总的 CPU% 为进程 %CPU 之和，多核下同样可超过 100%
 #   - 按用户汇总的 MEM% 为进程 %MEM 之和，共享内存会被重复计算
 #
@@ -705,6 +706,7 @@ def _build_snapshot(prev, cur, elapsed, args):
         sorted_procs = sorted(filtered, key=lambda p: p['pid'])
 
     shown = sorted_procs[:args.limit] if args.limit > 0 else sorted_procs
+    cores = max(1, int(cpu.get('cores') or 1))
     output_procs = []
     for proc in shown:
         output_procs.append({
@@ -713,6 +715,7 @@ def _build_snapshot(prev, cur, elapsed, args):
             'pid': proc['pid'],
             'ppid': proc['ppid'],
             'cpu_pct': round(proc['cpu_pct'], 2),
+            'cpu_total_pct': round(proc['cpu_pct'] / cores, 2),
             'mem_pct': round(proc['mem_pct'], 2),
             'rss_kb': proc['rss_kb'],
             'vsz_kb': proc['vsz_kb'],
@@ -726,6 +729,7 @@ def _build_snapshot(prev, cur, elapsed, args):
             'user': user['user'],
             'procs': user['procs'],
             'cpu_pct': round(user['cpu_pct'], 2),
+            'cpu_total_pct': round(user['cpu_pct'] / cores, 2),
             'mem_pct': round(user['mem_pct'], 2),
             'rss_kb': user['rss_kb'],
             'vsz_kb': user['vsz_kb'],
@@ -834,6 +838,9 @@ def _render_text(snap, args):
     lines.append('Swap      : used %s / %s (%.1f%%)' % (
         _fmt_size(swap['used_kb']), _fmt_size(swap['total_kb']),
         swap['used_pct']))
+    if not (args.no_user and args.no_proc):
+        lines.append('Note      : CPU% is per core (100% = 1 core), '
+                     'TOT% is share of total CPU')
 
     if not args.no_user:
         lines.append('')
@@ -849,13 +856,14 @@ def _render_text(snap, args):
                     user['user'],
                     str(user['procs']),
                     '%.1f' % user['cpu_pct'],
+                    '%.1f' % user['cpu_total_pct'],
                     '%.1f' % user['mem_pct'],
                     _fmt_size(user['rss_kb']),
                     _fmt_size(user['vsz_kb']),
                 ])
             lines.extend(_table_lines(
-                ['USER', 'PROCS', 'CPU%', 'MEM%', 'RSS', 'VSZ'],
-                rows, right_cols={1, 2, 3, 4, 5}))
+                ['USER', 'PROCS', 'CPU%', 'TOT%', 'MEM%', 'RSS', 'VSZ'],
+                rows, right_cols={1, 2, 3, 4, 5, 6}))
         else:
             lines.append('(no matching processes)')
 
@@ -871,7 +879,7 @@ def _render_text(snap, args):
         if not procs:
             lines.append('(no matching processes)')
         else:
-            headers = ['USER', 'PID', 'PPID', '%CPU', '%MEM',
+            headers = ['USER', 'PID', 'PPID', '%CPU', 'TOT%', '%MEM',
                        'RSS', 'STATE', 'COMMAND']
             raw_rows = []
             for proc in procs:
@@ -881,23 +889,24 @@ def _render_text(snap, args):
                     str(proc['pid']),
                     str(proc['ppid']),
                     '%.1f' % proc['cpu_pct'],
+                    '%.1f' % proc['cpu_total_pct'],
                     '%.1f' % proc['mem_pct'],
                     _fmt_size(proc['rss_kb']),
                     str(proc['state']),
                     command,
                 ])
-            fixed_widths = [len(headers[i]) for i in range(7)]
+            fixed_widths = [len(headers[i]) for i in range(8)]
             for row in raw_rows:
-                for i in range(7):
+                for i in range(8):
                     if len(row[i]) > fixed_widths[i]:
                         fixed_widths[i] = len(row[i])
             fixed_total = sum(fixed_widths) + 2 * (len(headers) - 1)
             term_cols = shutil.get_terminal_size((120, 24)).columns
             cmd_width = max(24, term_cols - fixed_total)
             for row in raw_rows:
-                row[7] = _truncate(row[7], cmd_width)
+                row[8] = _truncate(row[8], cmd_width)
             lines.extend(_table_lines(
-                headers, raw_rows, right_cols={1, 2, 3, 4, 5}))
+                headers, raw_rows, right_cols={1, 2, 3, 4, 5, 6}))
 
     return '\n'.join(lines)
 
