@@ -141,6 +141,7 @@ function init_gen_tools()
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/03.sysParaMon.py      _sysParaMon.py
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/04.usbinfo.sh         m_usbinfo.sh
     create_link_to_bin ${gen_tools_dir}/01.dev_tools/06.stress_test.py     m_stree_test.py
+    create_link_to_bin ${gen_tools_dir}/01.dev_tools/07.sys_stat.py        m_sys_stat.py
 
     # net tools
     create_link_to_bin ${gen_tools_dir}/02.net_tools/01.net_test.sh     m_net_test.sh
