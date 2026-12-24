@@ -19,11 +19,65 @@ plt_lst=(
 m_sel_arch=""
 run_opt=""
 
+FFMPEG_ROOT="$(pwd)"
+log_dir=""
+log_file=""
+
+function init_log()
+{
+    local ts
+
+    ts=$(date '+%Y%m%d_%H%M%S')
+    log_dir="${FFMPEG_ROOT}/logs"
+    create_dir "${log_dir}"
+    log_file="${log_dir}/m_ffmpeg_bd_${ts}.log"
+
+    # 将脚本自身及子进程(configure/make/git clone 等)的 stdout/stderr
+    # 同时输出到终端并追加写入日志文件
+    #
+    # 拆解:
+    #   exec                 : 在当前 shell 进程内重定向, 不新开子进程; 之后的
+    #                          所有命令(含子进程)都会继承这个重定向。
+    #   >                    : 把标准输出(fd 1)重定向到后面的目标。
+    #   >(tee -a "${log_file}")
+    #                        : 进程替换(Process Substitution), 启动 tee 子进程,
+    #                          并把它的 stdin 接到一个管道上, 整个表达式返回
+    #                          管道的写端路径(形如 /dev/fd/63)。
+    #                          tee 会从管道读取数据, 同时写向两处:
+    #                            1. stdout -> 终端(继续显示)
+    #                            2. 文件  -> "${log_file}"(-a 表示追加, 不覆盖)
+    #   > >(...)             : 第一个 > 把 fd 1 重定向到上面那个管道写端,
+    #                          所以脚本的所有 stdout 先进入 tee 再分流。
+    #   2>&1                 : 先把 stderr(fd 2)复制成当前 fd 1 的副本, 也就是
+    #                          同样指向该管道; 注意顺序不能反:
+    #                            > >(tee ...) 2>&1  正确: stderr 也进 tee
+    #                            2>&1 > >(tee ...) 错误: stderr 仍指向原终端,
+    #                                                不会被记录到日志文件。
+    # 效果:
+    #   - 终端仍能实时看到输出;
+    #   - 日志文件完整记录 stdout 与 stderr;
+    #   - 日志文件名带时间戳, 多次运行不会互相覆盖。
+    exec > >(tee -a "${log_file}") 2>&1
+
+    echo "======> log file: ${log_file} <======"
+    echo "start time: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "work dir:   ${FFMPEG_ROOT}"
+    echo
+}
+
+function log_finish()
+{
+    local res="${1:-0}"
+
+    echo
+    echo "======> finish, exit code: ${res} <======"
+    echo "finish time: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "log file:    ${log_file}"
+}
 
 setup_env()
 {
     # set env
-    FFMPEG_ROOT="`pwd`"
     FFMPEG_EX_LIBS_DIR="${FFMPEG_ROOT}/ex_libs"
     FFMPEG_PREFIX="${FFMPEG_ROOT}/build_${m_sel_arch}"
     FFMPEG_BIN="${FFMPEG_PREFIX}/bin"
@@ -1483,8 +1537,11 @@ source ${HOME}/bin/_select_node.sh
 
 main()
 {
+    init_log
+    trap 'log_finish $?' EXIT
+
     select_node "${sel_tag_ffmpeg_b}" "plt_lst" "m_sel_arch" "platform"
-    
+
     setup_env
 
     read -p "build ex libs? [y/n] def[n]:" build_ex_libs
