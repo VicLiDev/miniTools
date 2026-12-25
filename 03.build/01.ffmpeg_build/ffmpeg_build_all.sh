@@ -141,6 +141,7 @@ setup_env()
         export LD=${TOOLCHAIN_ROOT}/bin/ld.lld
         export RANLIB=${TOOLCHAIN_ROOT}/bin/llvm-ranlib
         export STRIP=${TOOLCHAIN_ROOT}/bin/llvm-strip
+        export STRINGS=${TOOLCHAIN_ROOT}/bin/llvm-strings
 
         export ARCH=arm
         export TARGET=armv7a-linux-androideabi
@@ -158,6 +159,7 @@ setup_env()
         echo "LD:              ${LD}"
         echo "RANLIB:          ${RANLIB}"
         echo "STRIP:           ${STRIP}"
+        echo "STRINGS:         ${STRINGS}"
         echo "ARCH:            ${ARCH}"
         echo "TARGET:          ${TARGET}"
         echo "CPU_ARCH:        ${CPU_ARCH}"
@@ -179,6 +181,7 @@ setup_env()
         export LD=${TOOLCHAIN_ROOT}/bin/ld.lld
         export RANLIB=${TOOLCHAIN_ROOT}/bin/llvm-ranlib
         export STRIP=${TOOLCHAIN_ROOT}/bin/llvm-strip
+        export STRINGS=${TOOLCHAIN_ROOT}/bin/llvm-strings
 
         export ARCH=aarch
         export TARGET=aarch64-linux-android
@@ -196,6 +199,7 @@ setup_env()
         echo "LD:              ${LD}"
         echo "RANLIB:          ${RANLIB}"
         echo "STRIP:           ${STRIP}"
+        echo "STRINGS:         ${STRINGS}"
         echo "ARCH:            ${ARCH}"
         echo "TARGET:          ${TARGET}"
         echo "CPU_ARCH:        ${CPU_ARCH}"
@@ -341,7 +345,7 @@ compile_x264()
     if [ "${m_sel_arch}" == "android_32" ]; then
         # 配置ARM32构建
         # --disable-asm: 如果仍有问题可以暂时禁用
-        ./configure \
+        if ! ./configure \
           --host=arm-linux-androideabi \
           --sysroot=${TOOLCHAIN_ROOT}/sysroot \
           --enable-static \
@@ -352,12 +356,15 @@ compile_x264()
           --prefix=${FFMPEG_PREFIX} \
           --bindir=${FFMPEG_PREFIX}/bin\
           --extra-cflags="-march=armv7-a -mfloat-abi=softfp -mfpu=neon" \
-          --extra-ldflags="-march=armv7-a -Wl,--fix-cortex-a8"
+          --extra-ldflags="-march=armv7-a -Wl,--fix-cortex-a8"; then
+            echo "error: x264 configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "android_64" ]; then
         # 配置ARM64构建
         # --disable-asm: 如需启用汇编优化可移除此参数
         # --extra-cflags="-O3": ARM64不需要指定-march等参数
-        ./configure \
+        if ! ./configure \
           --host=aarch64-linux-android \
           --sysroot=${TOOLCHAIN_ROOT}/sysroot \
           --enable-static \
@@ -368,10 +375,13 @@ compile_x264()
           --prefix=${FFMPEG_PREFIX} \
           --bindir=${FFMPEG_PREFIX}/bin \
           --extra-cflags="-O3" \
-          --extra-ldflags=""
+          --extra-ldflags=""; then
+            echo "error: x264 configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_32" ]; then
         # linux 构建同样通过 --prefix 指定安装目录
-        ./configure \
+        if ! ./configure \
             --host=arm-linux-gnueabihf \
             --sysroot=${SYSROOT} \
             --enable-static \
@@ -379,10 +389,13 @@ compile_x264()
             --cross-prefix=${CROSS_PREFIX} \
             --prefix=${FFMPEG_PREFIX} \
             --extra-cflags="-march=armv7-a -mfloat-abi=hard -mfpu=neon" \
-            --extra-ldflags="-Wl,--fix-cortex-a8"
+            --extra-ldflags="-Wl,--fix-cortex-a8"; then
+            echo "error: x264 configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_64" ]; then
         # linux 构建同样通过 --prefix 指定安装目录
-        ./configure \
+        if ! ./configure \
             --host=aarch64-none-linux-gnu \
             --sysroot=${SYSROOT} \
             --enable-static \
@@ -390,21 +403,27 @@ compile_x264()
             --cross-prefix=${CROSS_PREFIX} \
             --prefix=${FFMPEG_PREFIX} \
             --extra-cflags="-O3" \
-            --extra-ldflags=""
+            --extra-ldflags=""; then
+            echo "error: x264 configure failed"
+            return 1
+        fi
     elif [ "${m_sel_arch}" == "linux_x86" ]; then
         # 编译配置
         # --disable-asm: 如需启用汇编优化可移除此行
         export CFLAGS="-O3 -march=x86-64 -mtune=generic"
         export LDFLAGS=""
 
-        ./configure \
+        if ! ./configure \
             --enable-static \
             --enable-pic \
             --disable-asm \
             --prefix=${FFMPEG_PREFIX} \
             --bindir=${FFMPEG_BIN} \
             --extra-cflags="${CFLAGS}" \
-            --extra-ldflags="${LDFLAGS}"
+            --extra-ldflags="${LDFLAGS}"; then
+            echo "error: x264 configure failed"
+            return 1
+        fi
     else
         echo "err: platform select error"
         return
@@ -413,7 +432,15 @@ compile_x264()
     # 构建安装
     # --prefix 已指定 FFMPEG_PREFIX，make install 不能再加 DESTDIR，
     # 否则会多拼一层 FFMPEG_PREFIX 路径
-    PATH=${FFMPEG_PATH} make -j$(nproc) && make install
+    if ! PATH=${FFMPEG_PATH} make -j$(nproc); then
+        echo "error: x264 make failed"
+        return 1
+    fi
+
+    if ! make install; then
+        echo "error: x264 make install failed"
+        return 1
+    fi
 }
 
 compile_x265()
