@@ -243,6 +243,26 @@ function init_rk_tools()
 
 }
 
+function init_media_tools()
+{
+    echo
+    echo "==> Installing media tools"
+
+    media_tools_dir="${repo_root}/04.spec_tools/02.media_tools"
+
+    create_link_to_bin ${media_tools_dir}/01.dl_yt.py   m_dl_yt.py
+    create_link_to_bin ${media_tools_dir}/02.dl_bili.py m_dl_bili.py
+}
+
+function init_spec_tools()
+{
+    echo
+    echo "==> Installing scenario-specific tools"
+
+    init_rk_tools
+    init_media_tools
+}
+
 function init_shell()
 {
     echo
@@ -301,7 +321,7 @@ function main()
     init_shell_env
     init_gen_tools
     init_build
-    init_rk_tools
+    init_spec_tools
     init_shell
 }
 
