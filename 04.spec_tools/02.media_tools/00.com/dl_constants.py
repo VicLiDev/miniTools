@@ -82,6 +82,9 @@ BROWSER_SPEC_RE = re.compile(r"""(?x)
     (?:\s*::\s*(?P<container>.+))?
 """)
 
+MIN_YTDLP_VERSION = "2026.10.21"
+PYPI_YTDLP_URL = "https://pypi.org/pypi/yt-dlp/json"
+
 PLATFORMS = {
     "youtube": {
         "prog": "dl_yt",

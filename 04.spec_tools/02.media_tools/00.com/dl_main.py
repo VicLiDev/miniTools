@@ -23,6 +23,7 @@ except ImportError:
 from dl_cli import build_parser
 from dl_input import expand_inputs, parse_browser_spec
 from dl_runner import run_download, run_list
+from dl_version import check_ytdlp_update, check_ytdlp_version
 
 
 def main(platform, argv=None):
@@ -34,6 +35,13 @@ def main(platform, argv=None):
             parse_browser_spec(args.cookies_from_browser)
         except ValueError as exc:
             parser.error(str(exc))
+
+    if not check_ytdlp_version(strict=args.strict_version):
+        return 2
+    if args.check_update:
+        check_ytdlp_update(proxy=args.proxy)
+        if not args.urls and not args.batch_file:
+            return 0
 
     output_dir = os.path.abspath(os.path.expanduser(args.output_dir))
     if not args.cmd_list and not args.dry_run:
@@ -58,8 +66,12 @@ def main(platform, argv=None):
             else:
                 run_download(platform, raw, args, output_dir)
         except yt_dlp.utils.DownloadError as exc:
-            message = str(exc).replace("ERROR: ", "")
+            message = str(exc).replace("ERROR: ", "").strip()
             sys.stderr.write(f"error: [{raw}] {message}\n")
+            if "HTTP Error 403" in message:
+                sys.stderr.write(
+                    "hint: server returned HTTP 403; yt-dlp may be outdated, "
+                    "try upgrading it: python3 -m pip install -U yt-dlp\n")
             had_error = True
         except ValueError as exc:
             sys.stderr.write(f"error: [{raw}] {exc}\n")

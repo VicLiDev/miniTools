@@ -92,6 +92,12 @@ def add_common_arguments(parser):
         "--retry-interval", type=float, default=1.0, metavar="SEC",
         help="Seconds to wait between whole-download attempts (default: 1)")
     parser.add_argument(
+        "--strict-version", action="store_true",
+        help="Fail if installed yt-dlp is older than the recommended minimum")
+    parser.add_argument(
+        "--check-update", action="store_true",
+        help="Check PyPI for the latest yt-dlp release (network required)")
+    parser.add_argument(
         "-n", "--dry-run", action="store_true",
         help="Resolve and print the selected format and output path without downloading")
     parser.add_argument(
