@@ -6,10 +6,6 @@
 # Created Time: Thu 28 Nov 2024 11:25:34 AM CST
 #########################################################################
 
-alias mffmpeg=${HOME}/Projects/ffmpeg_ex/build_linux_x86/bin/ffmpeg
-alias mffplay=${HOME}/Projects/ffmpeg_ex/build_linux_x86/bin/ffplay
-alias mffprobe=${HOME}/Projects/ffmpeg_ex/build_linux_x86/bin/ffprobe
-
 format_time()
 {
     local str="$1"
