@@ -79,7 +79,7 @@ setup_env()
 {
     # set env
     FFMPEG_EX_LIBS_DIR="${FFMPEG_ROOT}/ex_libs"
-    FFMPEG_PREFIX="${FFMPEG_ROOT}/out_ins_${m_sel_arch}"
+    FFMPEG_PREFIX="${FFMPEG_ROOT}/ins_${m_sel_arch}"
     FFMPEG_BIN="${FFMPEG_PREFIX}/bin"
     # PKG_CONFIG_PATH 可以包含多个路径，pkg-config 会按顺序查找。
     # PKG_CONFIG_LIBDIR 一般只需指定交叉编译的全局目录（优先级最高），只能指定
@@ -1223,12 +1223,33 @@ compile_distributor()
 }
 
 
+function create_ffmpeg_links()
+{
+    [ "${m_sel_arch}" != "linux_x86" ] && return 0
+
+    local link_dir="${HOME}/bin"
+    local tool=""
+    local src=""
+    local dst=""
+
+    create_dir "${link_dir}"
+
+    for tool in ffmpeg ffplay ffprobe; do
+        src="${FFMPEG_BIN}/${tool}"
+        dst="${link_dir}/m${tool}"
+        [ ! -x "${src}" ] && { echo "warn: ${src} not exist, skip link"; continue; }
+        rm -f "${dst}"
+        ln -s "${src}" "${dst}"
+        echo "link: ${dst} -> ${src}"
+    done
+}
+
 compile_ffmpeg()
 {
     #-- ffmpeg
     # 脚本在 ffmpeg 源码根目录执行，直接使用 FFMPEG_ROOT 作为源码目录；
     # ffmpeg 编译目录使用 FFMPEG_ROOT 下的 build_${m_sel_arch}，
-    # 安装结果统一输出到 out_ins_${m_sel_arch}
+    # 安装结果统一输出到 ins_${m_sel_arch}
     prj_dir="${FFMPEG_ROOT}"
     wk_dir="${FFMPEG_ROOT}/build_${m_sel_arch}"
     [ -e ${wk_dir} ] && rm -rf ${wk_dir}
@@ -1658,6 +1679,7 @@ main()
     fi
 
     compile_distributor "ffmpeg"
+    create_ffmpeg_links
 }
 
 main $@
