@@ -16,6 +16,9 @@ mpp_dir_lst=(
     ${HOME}/Projects/mpp
     ${HOME}/Projects/mpp2
     ${HOME}/Projects/mpp3
+    ${HOME}/Projects/mpp-ai
+    ${HOME}/Projects/mpp-ai2
+    ${HOME}/Projects/mpp-ai3
     )
 
 wk_dir="`pwd`"
